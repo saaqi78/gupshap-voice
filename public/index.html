@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Voice Room</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#111}
+button,input,textarea{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+[hidden]{display:none!important}
+#room{position:relative;max-width:480px;height:100vh;height:100dvh;margin:auto;overflow:hidden;color:#fff;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+#bg{position:absolute;inset:0;background:center/cover no-repeat}
+#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(#0003,#0000 35%,#000a)}
+#room>:not(#bg):not(.sheet){position:relative}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+#avatar{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#e7b75f,#6b2a5c);display:grid;place-items:center;font-size:24px}
+#name{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#idbtn{font-size:12px;opacity:.75}
+.icon{width:40px;height:40px;font-size:20px}
+.pill{background:#0005;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;color:#ffd978;margin-top:10px}
+.pill.o{border:1px solid #ffd978;color:#fff}
+#seats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 4px;margin-top:22px}
+.seat{text-align:center;font-size:11px;text-shadow:0 1px 3px #000}
+.seat i{display:grid;place-items:center;width:min(56px,15vw);aspect-ratio:1;margin:0 auto 5px;border-radius:50%;border:3px solid #dcae57;background:radial-gradient(#6d2c66,#2c1030);font-style:normal;font-size:21px;box-shadow:0 2px 8px #0008}
+.seat.me i{border-color:#6dffb0;box-shadow:0 0 14px #6dffb0}
+#tabs{margin-top:16px;font-size:14px}
+#tabs button{padding:6px 14px;border-radius:18px}
+#tabs .on{background:#0006;font-weight:700}
+#feed{flex:1;min-height:60px;overflow-y:auto;display:flex;flex-direction:column;margin:8px 0;gap:8px}
+#feed>:first-child{margin-top:auto}
+.msg{background:#0008;border-radius:14px;padding:10px 14px;max-width:85%;font-size:14px;line-height:1.45;align-self:flex-start;overflow-wrap:anywhere}
+.welcome{color:#7dffc4}
+.msg b{color:#ffd978}
+#bar button{width:46px;height:46px;border-radius:50%;background:#0008;font-size:20px;flex:none}
+#bar #giftBtn{background:linear-gradient(135deg,#ff5fc4,#8a5cff)}
+#composer input{flex:1;min-width:0;background:#fff;color:#222;border-radius:22px;padding:11px 16px}
+#composer button{background:#6a46e0;border-radius:22px;padding:11px 18px}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:80%;overflow-y:auto;background:#1d1424f5;border-radius:22px 22px 0 0;padding:16px 16px max(20px,env(safe-area-inset-bottom));z-index:5}
+.sheet h3{font-size:17px}
+.sheet label{display:block;font-size:13px;opacity:.8;margin:14px 0 6px}
+.sheet input[type=text],.sheet textarea{width:100%;background:#ffffff18;border-radius:12px;padding:10px 12px}
+#walls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#walls button{aspect-ratio:3/4;border-radius:12px;background:center/cover;border:3px solid transparent;display:flex;align-items:flex-end;justify-content:center;font-size:11px;text-shadow:0 1px 3px #000;padding:4px}
+#walls .on{border-color:#ffd978}
+.choice button,.wide,.picks button{background:#ffffff18;border-radius:12px;padding:10px 16px}
+.choice .on{background:#dcae57;color:#201020;font-weight:700}
+.wide{display:block;width:100%;text-align:center;margin-top:8px}
+.picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.picks button{font-size:24px;padding:10px 0}
+</style>
+</head>
+<body>
+<main id="room">
+  <div id="bg"></div>
+  <header class="row">
+    <div id="avatar">🌹</div>
+    <div class="grow"><div id="name"></div><button id="idbtn">ID: 100001 ⧉</button></div>
+    <button class="icon" id="setTop" aria-label="Settings">⚙️</button>
+    <button class="icon" id="leave" aria-label="Leave">⏻</button>
+  </header>
+  <div class="row"><span class="pill">🏆 Lv 1</span><span class="pill o">👥 <span id="online">1</span> online</span></div>
+  <section id="seats"></section>
+  <nav id="tabs" class="row"><button class="on" data-t="all">All</button><button data-t="chat">Chat</button><button data-t="gift">Gift</button><span class="grow"></span><button id="share">🔗 Share</button></nav>
+  <section id="feed">
+    <div class="msg welcome sys">Welcome! Please keep the room friendly. Abusive, fraudulent or illegal content is not allowed.</div>
+    <div class="msg sys"><b>📢 Announcement</b><div id="annText"></div></div>
+  </section>
+  <footer>
+    <form id="composer" class="row" hidden><input id="text" placeholder="Type a message..." autocomplete="off" maxlength="300"><button>Send</button></form>
+    <div id="bar" class="row"><button id="chatBtn" aria-label="Chat">💬</button><button id="micBtn" aria-label="Mic">🎙️</button><button id="emojiBtn" aria-label="Emoji">😊</button><span class="grow"></span><button id="menuBtn" aria-label="Settings">▦</button><button id="giftBtn" aria-label="Gift">🎁</button></div>
+  </footer>
+
+  <div class="sheet" id="settings" hidden>
+    <div class="row"><h3 class="grow">Room Settings</h3><button class="icon close">✕</button></div>
+    <label>Wallpaper</label><div id="walls"></div>
+    <label class="wide">📷 Gallery se wallpaper lagayein<input id="upload" type="file" accept="image/*" hidden></label>
+    <label for="inName">Room ka naam</label><input type="text" id="inName" maxlength="30">
+    <label for="inAnn">Announcement</label><textarea id="inAnn" rows="2" maxlength="200"></textarea>
+    <label>Mic seats</label><div class="row choice" id="count"><button>5</button><button>10</button><button>15</button></div>
+  </div>
+  <div class="sheet" id="picker" hidden>
+    <div class="row"><h3 class="grow" id="pickTitle"></h3><button class="icon close">✕</button></div>
+    <div class="picks" id="picks"></div>
+  </div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+// Original wallpapers, drawn in code
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const many=(n,f)=>Array.from({length:n},f).join('');
+const svg=(a,b,c,body)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="400" height="860" fill="url(#g)"/>${body}</svg>`);
+const dots=(n,h,col,r)=>many(n,()=>`<circle cx="${rnd()*400}" cy="${rnd()*h}" r="${rnd()*r+.5}" fill="${col}" opacity="${rnd()*.7+.3}"/>`);
+const flower=(x,y)=>{const r=6+rnd()*8,c=['#b3123f','#e0446c','#f59ab0','#8f0f33'][rnd()*4|0];return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r*.5}" fill="none" stroke="#ffffff55" stroke-width="1.5"/>`};
+const garden=svg('#8d5a63','#f0ae7c','#3a2220',
+ `<circle cx="320" cy="180" r="120" fill="#ffd9a0" opacity=".3"/>
+ <path d="M70 300Q80 150 200 130Q320 150 330 300Z" fill="#f3dfc4"/><path d="M200 130V70" stroke="#d9a94e" stroke-width="6"/><circle cx="200" cy="68" r="9" fill="#d9a94e"/>
+ <rect x="55" y="295" width="290" height="26" rx="5" fill="#d9b784"/>
+ ${[80,135,250,305].map(x=>`<rect x="${x}" y="320" width="16" height="280" fill="#f6e6cf"/>`).join('')}
+ ${[0,1,2,3,4].map(i=>`<rect x="${55-i*16}" y="${600+i*30}" width="${290+i*32}" height="28" rx="4" fill="#e8d3bc" opacity="${.9-i*.13}"/>`).join('')}
+ ${many(90,()=>{const t=rnd()*Math.PI;return flower(200-Math.cos(t)*135+rnd()*24-12,300-Math.sin(t)*135+rnd()*24)})}
+ ${many(50,(_,i)=>flower((i%2?55:345)+rnd()*40-20,300+rnd()*330))}
+ ${dots(60,860,'#e0446c',3)}`);
+const night=svg('#07092a','#2a2766','#0c0b22',dots(110,560,'#fff',1.6)+`<circle cx="310" cy="330" r="46" fill="#fff3c4"/><circle cx="332" cy="316" r="42" fill="#1d1c52"/><path d="M0 650L120 500L240 640L330 540L400 620V860H0Z" fill="#161541"/><path d="M0 730L90 660L220 760L330 690L400 720V860H0Z" fill="#0a091c"/>`);
+const lake=svg('#2e1b4d','#c4566a','#2a1838',`<circle cx="200" cy="600" r="85" fill="#ffd37d"/><path d="M0 540L110 620H0ZM400 520L290 620H400Z" fill="#432150"/><rect y="620" width="400" height="240" fill="#3b2050"/>`+many(9,(_,i)=>`<rect x="${100+rnd()*50}" y="${638+i*22}" width="${90+rnd()*80}" height="4" rx="2" fill="#ffc77d" opacity="${.8-i*.07}"/>`));
+const royal=svg('#3b0d4a','#7a1f63','#160620',dots(70,860,'#ffd978',2.5)+many(5,(_,i)=>`<circle cx="200" cy="300" r="${70+i*55}" fill="none" stroke="#dcae57" opacity="${.35-i*.05}" stroke-width="2"/>`));
+const walls=[['Rose Garden',garden],['Starry Night',night],['Sunset Lake',lake],['Royal',royal]];
+
+const defaults={wall:0,custom:'',name:'My Voice Room',ann:'Join, talk, connect. Welcome to the room!',count:10};
+let s={...defaults};
+try{Object.assign(s,JSON.parse(localStorage.getItem('voiceRoom')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('voiceRoom',JSON.stringify(s))}catch(e){}};
+let mySeat=0,muted=false,tab='all';
+
+function render(){
+  $('#bg').style.backgroundImage=`url("${s.wall==='custom'&&s.custom?s.custom:(walls[s.wall]||walls[0])[1]}")`;
+  $('#name').textContent=s.name;$('#annText').textContent=s.ann;
+  if(mySeat>s.count)mySeat=0;
+  $('#seats').innerHTML=many(s.count,(_,i)=>{const me=mySeat===i+1;return `<button class="seat${me?' me':''}" data-n="${i+1}"><i>${me?(muted?'🔇':'🙂'):'🎙️'}</i>${me?'You':'No.'+(i+1)}</button>`});
+  $('#micBtn').textContent=muted?'🔇':'🎙️';
+  document.querySelectorAll('#walls button').forEach((b,i)=>b.classList.toggle('on',s.wall===i));
+  document.querySelectorAll('#count button').forEach(b=>b.classList.toggle('on',+b.textContent===s.count));
+}
+function add(text,type){
+  const d=document.createElement('div');d.className='msg';d.dataset.t=type;
+  const b=document.createElement('b');b.textContent='You: ';d.append(b,text);
+  d.hidden=tab!=='all'&&tab!==type;$('#feed').append(d);$('#feed').scrollTop=1e9;
+}
+const closeSheets=()=>document.querySelectorAll('.sheet').forEach(x=>x.hidden=true);
+function open(id){closeSheets();$(id).hidden=false}
+function picker(title,list,type){
+  $('#pickTitle').textContent=title;
+  $('#picks').replaceChildren(...list.map(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>{add(type==='gift'?'sent a gift '+e:e,type);closeSheets()};return b}));
+  open('#picker');
+}
+walls.forEach(([n,u],i)=>{const b=document.createElement('button');b.style.backgroundImage=`url("${u}")`;b.textContent=n;b.onclick=()=>{s.wall=i;save();render()};$('#walls').append(b)});
+$('#upload').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);s.custom=c.toDataURL('image/jpeg',.8);s.wall='custom';save();render();URL.revokeObjectURL(url)};
+  img.onerror=()=>alert('Yeh image nahi khul saki.');img.src=url;
+};
+$('#inName').value=s.name;$('#inAnn').value=s.ann;
+$('#inName').oninput=e=>{s.name=e.target.value||defaults.name;save();render()};
+$('#inAnn').oninput=e=>{s.ann=e.target.value;save();render()};
+$('#count').onclick=e=>{if(e.target.tagName==='BUTTON'){s.count=+e.target.textContent;save();render()}};
+$('#seats').onclick=e=>{const b=e.target.closest('.seat');if(b){mySeat=mySeat===+b.dataset.n?0:+b.dataset.n;render()}};
+$('#tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;tab=t;document.querySelectorAll('[data-t]').forEach(x=>{if(x.tagName==='BUTTON')x.classList.toggle('on',x.dataset.t===t);else x.hidden=t!=='all'&&x.dataset.t!==t});document.querySelectorAll('.sys').forEach(x=>x.hidden=t!=='all')};
+$('#setTop').onclick=$('#menuBtn').onclick=()=>open('#settings');
+document.querySelectorAll('.close').forEach(b=>b.onclick=closeSheets);
+$('#chatBtn').onclick=()=>{closeSheets();const c=$('#composer');c.hidden=!c.hidden;if(!c.hidden)$('#text').focus()};
+$('#composer').onsubmit=e=>{e.preventDefault();const v=$('#text').value.trim();if(v){add(v,'chat');$('#text').value=''}};
+$('#micBtn').onclick=()=>{muted=!muted;render()};
+$('#emojiBtn').onclick=()=>picker('Emoji',['😀','😂','😍','😎','👏','🔥','❤️','👍'],'chat');
+$('#giftBtn').onclick=()=>picker('Gift bhejein',['🌹','🍫','💎','👑','🎂','🚗','⭐','🎉'],'gift');
+const copy=(t,b)=>navigator.clipboard?.writeText(t).then(()=>{const o=b.textContent;b.textContent='✓ Copied';setTimeout(()=>b.textContent=o,1200)}).catch(()=>{});
+$('#idbtn').onclick=e=>copy('100001',e.target);
+$('#share').onclick=e=>copy(location.href,e.target);
+$('#leave').onclick=()=>{if(confirm('Room chhorna hai?')){mySeat=0;closeSheets();render()}};
+render();
+</script>
+</body>
+</html>
